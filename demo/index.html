@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vega Card demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --primary-text-color: light-dark(#141414, #e1e1e1);
+        --secondary-text-color: light-dark(#5e5e5e, #9b9b9b);
+        --divider-color: light-dark(rgba(0, 0, 0, 0.12), rgba(225, 225, 225, 0.12));
+        --card-background-color: light-dark(#fff, #1c1c1c);
+        font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: light-dark(#fafafa, #111);
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
