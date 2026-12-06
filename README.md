@@ -1,6 +1,6 @@
 # Vega Card for Home Assistant
 
-> [!WARNING] **Experimental.** The configuration format and the shape of the data may change without notice, and there are no releases yet. Expect rough edges.
+> [!WARNING] **Experimental.** The configuration format and the shape of the data may change without notice. Expect rough edges.
 
 A [Home Assistant](https://www.home-assistant.io/) dashboard card that renders [Vega](https://vega.github.io/vega/) and [Vega-Lite](https://vega.github.io/vega-lite/) charts with [Vega-Embed](https://github.com/vega/vega-embed). The card loads history, long-term statistics, and current states from Home Assistant into named datasets and keeps them up to date, so a spec only has to describe the chart.
 
@@ -8,13 +8,19 @@ A [Home Assistant](https://www.home-assistant.io/) dashboard card that renders [
 
 ## Installation
 
-There are no releases yet, so the card has to be built from source.
+### HACS
 
-1. Run `npm install` and `npm run build`.
-2. Copy `dist/vega-card.js` to `config/www/vega-card.js` in Home Assistant.
+Until the card is in the default HACS store, add it as a custom repository.
+
+1. In HACS, open ⋮ → _Custom repositories_.
+2. Add `https://github.com/vega/vega-home-assistant` with type _Dashboard_.
+3. Search for _Vega Card_, download it, and reload the browser.
+
+### Manual
+
+1. Download `vega-card.js` from the [latest release](https://github.com/vega/vega-home-assistant/releases/latest).
+2. Copy it to `config/www/vega-card.js` in Home Assistant.
 3. Add `/local/vega-card.js` as a dashboard resource of type _JavaScript module_ (Settings → Dashboards → ⋮ → Resources).
-
-Once there is a release, the repository can also be added to [HACS](https://hacs.xyz/) as a custom repository of type _Dashboard_.
 
 ## Usage
 
