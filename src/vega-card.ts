@@ -1,9 +1,20 @@
-import embed, {type Result} from 'vega-embed';
-import {changeset} from 'vega';
+import type {Result} from './chart.js';
 import {mergeDelta} from './data.js';
 import {createSource, type Source} from './sources.js';
 import {detectMode, injectData, prepareSpec, resolveSources, shorthandSpec, themeConfig, type Spec} from './spec.js';
 import type {Delta, HomeAssistant, Row, VegaCardConfig} from './types.js';
+
+type ChartModule = typeof import('./chart.js');
+let chartModule: Promise<ChartModule> | undefined;
+
+/** Loads Vega the first time a card needs it. A failed download is retried by the next card. */
+function loadChartModule(): Promise<ChartModule> {
+  chartModule ??= import('./chart.js').catch((error) => {
+    chartModule = undefined;
+    throw error;
+  });
+  return chartModule;
+}
 
 const STYLE = `
   :host {
@@ -43,6 +54,7 @@ export class VegaCard extends HTMLElement {
   private generation = 0;
   private running = false;
   private result?: Result;
+  private lib?: ChartModule;
   private responsive = false;
   private dark?: boolean;
   private sources = new Map<string, Source>();
@@ -150,6 +162,9 @@ export class VegaCard extends HTMLElement {
       (this.card as HTMLElement & {header?: string}).header = undefined;
     }
 
+    // Download Vega while the data is being fetched.
+    loadChartModule().catch(() => undefined);
+
     try {
       for (const [name, sourceConfig] of Object.entries(resolveSources(config))) {
         const source = createSource(name, sourceConfig);
@@ -192,6 +207,10 @@ export class VegaCard extends HTMLElement {
   private async embed(config: VegaCardConfig, hass: HomeAssistant, generation: number) {
     const chart = this.chart!;
     try {
+      const lib = await loadChartModule();
+      if (generation !== this.generation) {
+        return;
+      }
       const userSpec = (config.spec ?? shorthandSpec(config, hass)) as Spec;
       const mode = detectMode(userSpec, config.mode);
       const {spec: sized, responsive} = prepareSpec(userSpec, mode);
@@ -201,7 +220,7 @@ export class VegaCard extends HTMLElement {
       }
       this.pending.clear();
       const spec = injectData(sized, mode, initial);
-      const result = await embed(chart, spec as never, {
+      const result = await lib.embedChart(chart, spec, {
         mode,
         actions: config.actions ?? false,
         renderer: config.renderer ?? 'canvas',
@@ -213,6 +232,7 @@ export class VegaCard extends HTMLElement {
         return;
       }
       this.result = result;
+      this.lib = lib;
       this.responsive = responsive;
       for (const name of this.sources.keys()) {
         try {
@@ -270,19 +290,10 @@ export class VegaCard extends HTMLElement {
     }
     const pending = this.pending;
     this.pending = new Map();
-    for (const [name, delta] of pending) {
-      if (this.missing.has(name)) {
-        continue;
-      }
-      const changes = changeset();
-      if (delta.reset) {
-        changes.remove(() => true);
-      } else if (delta.remove) {
-        changes.remove(delta.remove);
-      }
-      changes.insert(delta.insert ?? []);
-      view.change(name, changes);
+    for (const name of this.missing) {
+      pending.delete(name);
     }
+    this.lib!.applyDeltas(view, pending);
     view.runAsync().catch((error) => this.showError(error));
   }
 

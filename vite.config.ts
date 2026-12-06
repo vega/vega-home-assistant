@@ -12,8 +12,8 @@ export default defineConfig({
       fileName: () => 'vega-card.js',
     },
     rollupOptions: {
-      // Home Assistant loads a card as a single resource.
-      output: {inlineDynamicImports: true},
+      // Vega is a separate chunk that the card loads on demand. HACS downloads every .js file of a release.
+      output: {chunkFileNames: 'vega-card-[name]-[hash].js'},
     },
   },
 });

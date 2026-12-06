@@ -18,8 +18,8 @@ Until the card is in the default HACS store, add it as a custom repository.
 
 ### Manual
 
-1. Download `vega-card.js` from the [latest release](https://github.com/vega/vega-home-assistant/releases/latest).
-2. Copy it to `config/www/vega-card.js` in Home Assistant.
+1. Download all `.js` files from the [latest release](https://github.com/vega/vega-home-assistant/releases/latest).
+2. Copy them to the same directory in Home Assistant, for example `config/www/`. Keep the file names.
 3. Add `/local/vega-card.js` as a dashboard resource of type _JavaScript module_ (Settings → Dashboards → ⋮ → Resources).
 
 ## Usage
@@ -176,7 +176,7 @@ Fields: `entity_id`, `name`, `time` (last updated), `last_changed`, `state`, `va
 
 - Specs are trusted in the same way as the rest of the dashboard configuration. Vega expressions are compiled to JavaScript.
 - There is no visual editor; the card is configured in YAML.
-- Vega and Vega-Lite are bundled into one file of about 1.1 MB (330 kB compressed).
+- Vega and Vega-Lite are about 1.1 MB (330 kB compressed). They are in a separate file that is only downloaded when a dashboard shows a Vega card.
 - Faceted and concatenated Vega-Lite charts do not adapt to the width of the card.
 - The card has so far only been run against the mock connection in `demo/`, not against many real installations.
 
@@ -186,5 +186,5 @@ Fields: `entity_id`, `name`, `time` (last updated), `last_changed`, `state`, `va
 npm install
 npm run dev       # demo with a mock Home Assistant connection at http://localhost:5173/demo/
 npm test
-npm run build     # writes dist/vega-card.js
+npm run build     # writes dist/vega-card.js and the Vega chunk it loads on demand
 ```
