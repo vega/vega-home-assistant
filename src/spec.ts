@@ -53,38 +53,42 @@ export function shorthandSpec(config: VegaCardConfig, hass: HomeAssistant): Spec
       frame: [null, 0],
     },
   ];
-  const hovered = {condition: {param: 'hover', empty: false, value: 1}, value: 0};
   const color = {
     field: 'name',
     type: 'nominal',
     title: null,
     scale: {domain: names},
-    // The hover points share this legend, so keep the symbols as lines.
-    legend: entities.length > 1 ? {orient: 'bottom', symbolType: 'stroke'} : null,
+    legend: entities.length > 1 ? {orient: 'bottom'} : null,
   };
+  const x = {field: 'time', type: 'temporal', title: null};
   const y = {type: 'quantitative', title: unit ?? null, scale: {zero: false}};
 
+  // A pointer move must not touch every row, or the tooltip lags with a few thousand states. So the marks that pick
+  // the nearest time never change. The selection carries the values of the picked row, and the rule and the points
+  // that show it are a handful of marks positioned with expressions, which also keeps them out of the scale domains.
+  const fields = ['time', ...entities.map((_, i) => `v${i}`)];
+  const visible = (value: string) => `isValid(${value}) ? 1 : 0`;
   return {
     $schema: VEGA_LITE_SCHEMA,
     data: {name: SHORTHAND_DATASET},
     height: 200,
-    encoding: {x: {field: 'time', type: 'temporal', title: null}},
+    params: [{name: 'hoverTime', expr: 'isArray(hover.time) ? hover.time[0] : null'}],
     layer: [
       {
         mark: {type: 'line', interpolate: 'step-after'},
-        encoding: {y: {field: 'value', ...y}, color},
+        encoding: {x, y: {field: 'value', ...y}, color},
       },
       {
         transform: latest,
         params: [
           {
             name: 'hover',
-            select: {type: 'point', fields: ['time'], nearest: true, on: 'pointerover', clear: 'pointerout'},
+            select: {type: 'point', fields, nearest: true, on: 'pointerover', clear: 'pointerout', toggle: false},
           },
         ],
-        mark: {type: 'rule'},
+        mark: {type: 'rule', opacity: 0},
         encoding: {
-          opacity: hovered,
+          x,
           tooltip: [
             {field: 'time', type: 'temporal', title: 'Time', format: '%b %d, %I:%M %p'},
             ...entities.map((e, i) => {
@@ -95,14 +99,21 @@ export function shorthandSpec(config: VegaCardConfig, hass: HomeAssistant): Spec
         },
       },
       {
-        transform: [
-          ...latest,
-          {fold: entities.map((_, i) => `v${i}`), as: ['key', 'latest']},
-          {filter: 'isValid(datum.latest)'},
-          {calculate: `${JSON.stringify(names)}[toNumber(slice(datum.key, 1))]`, as: 'name'},
-        ],
-        mark: {type: 'point', filled: true, size: 40},
-        encoding: {y: {field: 'latest', ...y}, color, opacity: hovered},
+        data: {values: [{}]},
+        mark: {type: 'rule', opacity: {expr: visible('hoverTime')}},
+        encoding: {x: {value: {expr: "scale('x', hoverTime)"}}},
+      },
+      {
+        data: {values: names.map((name, i) => ({name, field: `v${i}`}))},
+        mark: {
+          type: 'point',
+          filled: true,
+          size: 40,
+          fill: {expr: "scale('color', datum.name)"},
+          x: {expr: "scale('x', hoverTime)"},
+          y: {expr: "scale('y', isArray(hover[datum.field]) ? hover[datum.field][0] : null)"},
+          opacity: {expr: visible('isArray(hover[datum.field]) ? hover[datum.field][0] : null')},
+        },
       },
     ],
   };

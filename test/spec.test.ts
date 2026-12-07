@@ -73,7 +73,7 @@ describe('shorthandSpec', () => {
   it('titles the y axis with a shared unit', () => {
     const spec = shorthandSpec({type: 'custom:vega-card', entities: ['sensor.a', 'sensor.b']}, hass) as any;
     expect(spec.layer[0].encoding.y.title).toBe('°C');
-    expect(spec.layer[0].encoding.color.legend).toEqual({orient: 'bottom', symbolType: 'stroke'});
+    expect(spec.layer[0].encoding.color.legend).toEqual({orient: 'bottom'});
     expect(spec.layer[1].encoding.tooltip.map((t: {title: string}) => t.title)).toEqual([
       'Time',
       'sensor.a',
@@ -112,7 +112,7 @@ describe('shorthandSpec', () => {
     await view.runAsync();
 
     const names = Object.keys(view.getState({data: () => true, signals: () => false}).data);
-    const datasets: Record<string, any[]> = Object.fromEntries(names.map((name) => [name, view.data(name)]));
+    const datasets: Record<string, any[]> = Object.fromEntries(names.map((name) => [name, view.data(name) ?? []]));
     const wide = Object.values(datasets).find((d) => d.length === 5 && d.every((r) => 'v0' in r && !('key' in r)))!;
     expect(wide.map((r) => [r.time, r.v0, r.v1])).toEqual([
       [1, 10, null],
@@ -121,11 +121,14 @@ describe('shorthandSpec', () => {
       [4, 11, 5],
       [5, 11, 6],
     ]);
-    const points = Object.values(datasets).find((d) => d.length > 0 && d.every((r) => 'key' in r && 'latest' in r))!;
-    expect(points.filter((r) => r.time === 2).map((r) => [r.name, r.latest])).toEqual([
-      ['sensor.a', 10],
-      ['B', 5],
-    ]);
+
+    // The pointer selects a row, and the selection carries its values to the marks that highlight it.
+    expect(view.signal('hoverTime')).toBeNull();
+    const fields = ['time', 'v0', 'v1'].map((field) => ({type: 'E', field}));
+    view.data('hover_store', [{unit: 'layer_1', fields, values: [2, 10, 5]}]);
+    await view.runAsync();
+    expect(view.signal('hoverTime')).toBe(2);
+    expect(view.signal('hover')).toMatchObject({time: [2], v0: [10], v1: [5]});
     view.finalize();
   });
 

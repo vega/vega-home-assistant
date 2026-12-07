@@ -41,6 +41,7 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 - Timestamps in rows are milliseconds since the epoch.
 - Theme colors are read from CSS custom properties and resolved through a probe element because a canvas cannot parse every CSS color function.
 - Vega-Lite and Vega take different config: Vega-Lite has a top-level `font` and mark `color`, Vega needs fonts per guide and `fill` or `stroke`. See `themeConfig`.
+- Hover interactions must not re-encode per-row marks or change a scale domain, or they lag with a few thousand rows. The shorthand keeps the selection marks static and positions the hover rule and points with expressions from the selection's values. Measure with the demo at `?step=30` (seconds between states) before changing it.
 - The shorthand's tooltip uses Vega's `prev_value` window operation, which Vega-Lite passes through but does not declare in its schema. A test covers it.
 - Examples in the README and the demo follow chart design best practices. Pick the mark and scales that fit the data, for instance no bars for temperatures or other quantities without a meaningful zero.
 - The Home Assistant websocket message shapes (`history/stream`, `recorder/statistics_during_period`) are not covered by tests against a real server. Check changes to `sources.ts` on a real instance.

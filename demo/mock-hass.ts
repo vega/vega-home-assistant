@@ -9,6 +9,9 @@ const SENSORS: Record<string, {name: string; unit: string; base: number; swing: 
   'sensor.power': {name: 'Power', unit: 'W', base: 400, swing: 350},
 };
 
+/** Milliseconds between history states. Use `?step=<seconds>` to test with denser data. */
+const HISTORY_STEP = (Number(new URLSearchParams(location.search).get('step')) || 300) * 1000;
+
 function valueAt(id: string, time: number): number {
   const {base, swing} = SENSORS[id];
   const day = (time / 86_400_000) * 2 * Math.PI;
@@ -68,7 +71,9 @@ export function createMockHass(onUpdate: (hass: HomeAssistant) => void, interval
         for (const id of ids) {
           if (!SENSORS[id]) continue;
           history[id] = [];
-          for (let t = start; t < now; t += 5 * 60_000) {
+          // Real sensors do not report at the same instant, so shift every entity a little.
+          const offset = (ids.indexOf(id) * HISTORY_STEP) / (ids.length + 1);
+          for (let t = start + offset; t < now; t += HISTORY_STEP) {
             history[id].push({s: String(valueAt(id, t)), lu: t / 1000});
           }
         }

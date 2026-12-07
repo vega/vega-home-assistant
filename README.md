@@ -236,6 +236,8 @@ Fields: `entity_id`, `name`, `time` (last updated), `last_changed`, `state`, `va
 
 A tooltip on a line mark only appears when the pointer is exactly on the line. For a tooltip that follows the pointer, add a layer with a rule mark and a point selection with `nearest: true`, as in the Vega-Lite example [Multi Series Line Chart with Tooltip](https://vega.github.io/vega-lite/examples/interactive_multi_line_pivot_tooltip.html). The shorthand does this for you.
 
+With thousands of states, a conditional encoding on the rule, as in that example, makes the tooltip lag because every pointer move updates every mark. Give the rule a constant opacity of 0 and draw the highlight with a separate mark that reads the selection in an expression. See `shorthandSpec` in [`src/spec.ts`](src/spec.ts).
+
 ### Sizing and theming
 
 - Vega-Lite charts with a single view and Vega specs without `autosize` follow the width of the card unless the spec sets `width`. Set the height in the spec.
