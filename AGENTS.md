@@ -50,8 +50,9 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 
 ## Releases and HACS
 
-- `dist/` is not committed. Publishing a GitHub release triggers `.github/workflows/release.yml`, which builds and attaches every `dist/*.js` file. HACS downloads all assets of the release, so the chunk comes along with `vega-card.js`.
-- Bump `version` in `package.json` and run `npm install --package-lock-only` before a release. Tags are `vX.Y.Z`.
+- `dist/` is not committed. Pushing a tag `vX.Y.Z` triggers `.github/workflows/release.yml`, which builds and creates the GitHub release with every `dist/*.js` file attached. HACS downloads all assets of the release, so the chunk comes along with `vega-card.js`.
+- Do not create releases by hand. A release that is published before its files are attached breaks HACS validation and installs until the upload finishes.
+- To release: bump `version` in `package.json`, run `npm install --package-lock-only`, commit, push, wait for CI, then `git tag -a vX.Y.Z -m "<release notes>"` and `git push origin vX.Y.Z`. The tag message becomes the release notes.
 - `hacs.json` names the entry file. The HACS workflow validates the repository and needs at least one release with the entry file.
 - Changes to examples, the demo, or docs do not need a release.
 - The README screenshot `docs/demo.png` is a capture of the demo page at 1100 px width in the light theme. Retake it when the demo cards change.

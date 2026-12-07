@@ -1,8 +1,8 @@
 name: Release
 
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: write
@@ -18,8 +18,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # HACS installs the card from the release assets.
-      - run: gh release upload "$TAG" dist/*.js --clobber
+      # HACS installs the card from the release assets, so the release must never be visible without them. Create it
+      # together with the files. The notes are the message of the annotated tag.
+      - run: gh release create "$TAG" dist/*.js --title "$TAG" --notes-from-tag --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
