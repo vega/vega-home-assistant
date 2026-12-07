@@ -50,33 +50,115 @@ const configs: VegaCardConfig[] = [
   },
   {
     type: 'custom:vega-card',
-    title: 'Vega: current states',
-    data: {now: {type: 'states', entities: temperatures}},
+    title: 'Vega: sun position',
+    data: {now: {type: 'states', entities: ['sun.sun']}},
     spec: {
       $schema: 'https://vega.github.io/schema/vega/v6.json',
-      height: 120,
+      height: 240,
       padding: 5,
-      data: [{name: 'now'}],
-      scales: [
-        {name: 'y', type: 'point', domain: {data: 'now', field: 'name'}, range: 'height', padding: 0.5},
-        {name: 'x', type: 'linear', domain: {data: 'now', field: 'value'}, range: 'width', nice: true, zero: false},
-        {name: 'color', type: 'ordinal', domain: {data: 'now', field: 'name'}, range: 'category'},
+      signals: [
+        {name: 'cx', update: 'width / 2'},
+        {name: 'cy', update: 'height / 2'},
+        // Radius of the horizon. The zenith is at the centre.
+        {name: 'horizon', update: 'min(width, height) / 2 - 20'},
       ],
-      axes: [
-        {orient: 'left', scale: 'y', grid: true, domain: false, ticks: false, labelPadding: 8},
-        {orient: 'bottom', scale: 'x', title: '°C', tickCount: 5},
+      title: {
+        text: {
+          signal:
+            "length(data('now')) ? 'Elevation ' + format(data('now')[0].attributes.elevation, '.1f') + '°, azimuth ' + format(data('now')[0].attributes.azimuth, '.0f') + '°' : ''",
+        },
+        orient: 'bottom',
+        fontWeight: 'normal',
+        fontSize: 12,
+      },
+      data: [
+        {
+          name: 'now',
+          transform: [
+            // Below the horizon, the sun stays on the horizon ring.
+            {type: 'formula', as: 'r', expr: '(90 - max(datum.attributes.elevation, 0)) / 90 * horizon'},
+            {type: 'formula', as: 'angle', expr: 'datum.attributes.azimuth * PI / 180'},
+          ],
+        },
+        {name: 'rings', values: [0, 30, 60]},
+        {
+          name: 'compass',
+          values: [
+            {label: 'N', angle: 0},
+            {label: 'E', angle: 90},
+            {label: 'S', angle: 180},
+            {label: 'W', angle: 270},
+          ],
+        },
       ],
       marks: [
+        {
+          type: 'arc',
+          encode: {
+            update: {
+              x: {signal: 'cx'},
+              y: {signal: 'cy'},
+              startAngle: {value: 0},
+              endAngle: {signal: '2 * PI'},
+              outerRadius: {signal: 'horizon'},
+              fill: {value: '#4c9be8'},
+              fillOpacity: {value: 0.12},
+            },
+          },
+        },
+        {
+          type: 'symbol',
+          from: {data: 'rings'},
+          encode: {
+            update: {
+              x: {signal: 'cx'},
+              y: {signal: 'cy'},
+              // The size of a symbol is the area of its bounding box.
+              size: {signal: 'pow(2 * (90 - datum.data) / 90 * horizon, 2)'},
+              fill: {value: 'transparent'},
+              stroke: {value: '#888'},
+              strokeOpacity: {value: 0.5},
+            },
+          },
+        },
+        {
+          type: 'text',
+          from: {data: 'rings'},
+          encode: {
+            update: {
+              x: {signal: 'cx + 4'},
+              y: {signal: 'cy - (90 - datum.data) / 90 * horizon + 12'},
+              text: {signal: "datum.data + '°'"},
+              fontSize: {value: 10},
+              opacity: {value: 0.6},
+            },
+          },
+        },
+        {
+          type: 'text',
+          from: {data: 'compass'},
+          encode: {
+            update: {
+              x: {signal: 'cx + (horizon + 12) * sin(datum.angle * PI / 180)'},
+              y: {signal: 'cy - (horizon + 12) * cos(datum.angle * PI / 180)'},
+              text: {field: 'label'},
+              align: {value: 'center'},
+              baseline: {value: 'middle'},
+            },
+          },
+        },
         {
           type: 'symbol',
           from: {data: 'now'},
           encode: {
-            enter: {tooltip: {signal: "datum.name + ': ' + datum.state + ' ' + datum.unit"}},
             update: {
-              y: {scale: 'y', field: 'name'},
-              x: {scale: 'x', field: 'value'},
-              size: {value: 120},
-              fill: {scale: 'color', field: 'name'},
+              x: {signal: 'cx + datum.r * sin(datum.angle)'},
+              y: {signal: 'cy - datum.r * cos(datum.angle)'},
+              size: {value: 300},
+              fill: {signal: "datum.attributes.elevation > 0 ? '#f5a623' : '#888'"},
+              tooltip: {
+                signal: "{Elevation: datum.attributes.elevation + '°', Azimuth: datum.attributes.azimuth + '°'}",
+              },
             },
           },
         },

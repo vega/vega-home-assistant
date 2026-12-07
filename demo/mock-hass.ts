@@ -16,6 +16,23 @@ function valueAt(id: string, time: number): number {
   return Math.round((base + swing * (Math.sin(day - 2) + noise)) * 10) / 10;
 }
 
+/** A sun that crosses the sky every ten minutes so that the demo always has something to show. */
+function sun(time: number): HassEntity {
+  const iso = new Date(time).toISOString();
+  const progress = (time % 600_000) / 600_000;
+  return {
+    entity_id: 'sun.sun',
+    state: 'above_horizon',
+    attributes: {
+      friendly_name: 'Sun',
+      elevation: Math.round(55 * Math.sin(Math.PI * progress) * 10) / 10,
+      azimuth: Math.round((90 + 180 * progress) * 10) / 10,
+    },
+    last_changed: iso,
+    last_updated: iso,
+  };
+}
+
 function entity(id: string, time: number): HassEntity {
   const iso = new Date(time).toISOString();
   return {
@@ -34,6 +51,7 @@ export function createMockHass(onUpdate: (hass: HomeAssistant) => void, interval
   for (const id of Object.keys(SENSORS)) {
     states[id] = entity(id, Date.now());
   }
+  states['sun.sun'] = sun(Date.now());
 
   const hass: HomeAssistant = {
     states,
@@ -87,6 +105,7 @@ export function createMockHass(onUpdate: (hass: HomeAssistant) => void, interval
     for (const id of Object.keys(SENSORS)) {
       hass.states[id] = entity(id, now);
     }
+    hass.states['sun.sun'] = sun(now);
     for (const listener of listeners) {
       const update: Record<string, {s: string; lu: number}[]> = {};
       for (const id of listener.ids) {

@@ -4,7 +4,7 @@
 
 A [Home Assistant](https://www.home-assistant.io/) dashboard card that renders [Vega](https://vega.github.io/vega/) and [Vega-Lite](https://vega.github.io/vega-lite/) charts with [Vega-Embed](https://github.com/vega/vega-embed). The card loads history, long-term statistics, and current states from Home Assistant into named datasets and keeps them up to date, so a spec only has to describe the chart.
 
-![Three example cards: a line chart, a heatmap, and a dot plot](docs/demo.png)
+![Three example cards: a line chart, a heatmap, and the position of the sun](docs/demo.png)
 
 ## Installation
 
@@ -93,44 +93,94 @@ spec:
 
 ### Vega
 
-Full Vega specs work the same way. Declare the dataset by name and leave it empty.
+Full Vega specs work the same way. Declare the dataset by name and leave it empty. This example plots where the sun is in the sky from the attributes of `sun.sun`, which every installation has.
 
 ```yaml
 type: custom:vega-card
+title: Sun position
 data:
   now:
     type: states
     entities:
-      - sensor.living_room_temperature
-      - sensor.bedroom_temperature
+      - sun.sun
 spec:
   $schema: https://vega.github.io/schema/vega/v6.json
-  height: 100
+  height: 240
+  padding: 5
+  signals:
+    - {name: cx, update: width / 2}
+    - {name: cy, update: height / 2}
+    # Radius of the horizon. The zenith is at the centre.
+    - {name: horizon, update: 'min(width, height) / 2 - 20'}
+  title:
+    text:
+      signal: >-
+        length(data('now')) ? 'Elevation ' + format(data('now')[0].attributes.elevation, '.1f') + '°, azimuth ' + format(data('now')[0].attributes.azimuth, '.0f') + '°' : ''
+    orient: bottom
+    fontWeight: normal
+    fontSize: 12
   data:
     - name: now
-  scales:
-    - name: y
-      type: point
-      domain: {data: now, field: name}
-      range: height
-      padding: 0.5
-    - name: x
-      type: linear
-      domain: {data: now, field: value}
-      range: width
-      nice: true
-      zero: false
-  axes:
-    - {orient: left, scale: y, grid: true, domain: false, ticks: false}
-    - {orient: bottom, scale: x}
+      transform:
+        # Below the horizon, the sun stays on the horizon ring.
+        - {type: formula, as: r, expr: '(90 - max(datum.attributes.elevation, 0)) / 90 * horizon'}
+        - {type: formula, as: angle, expr: datum.attributes.azimuth * PI / 180}
+    - name: rings
+      values: [0, 30, 60]
+    - name: compass
+      values:
+        - {label: N, angle: 0}
+        - {label: E, angle: 90}
+        - {label: S, angle: 180}
+        - {label: W, angle: 270}
   marks:
+    - type: arc
+      encode:
+        update:
+          x: {signal: cx}
+          y: {signal: cy}
+          startAngle: {value: 0}
+          endAngle: {signal: 2 * PI}
+          outerRadius: {signal: horizon}
+          fill: {value: '#4c9be8'}
+          fillOpacity: {value: 0.12}
+    - type: symbol
+      from: {data: rings}
+      encode:
+        update:
+          x: {signal: cx}
+          y: {signal: cy}
+          # The size of a symbol is the area of its bounding box.
+          size: {signal: 'pow(2 * (90 - datum.data) / 90 * horizon, 2)'}
+          fill: {value: transparent}
+          stroke: {value: '#888'}
+          strokeOpacity: {value: 0.5}
+    - type: text
+      from: {data: rings}
+      encode:
+        update:
+          x: {signal: cx + 4}
+          y: {signal: cy - (90 - datum.data) / 90 * horizon + 12}
+          text: {signal: "datum.data + '°'"}
+          fontSize: {value: 10}
+          opacity: {value: 0.6}
+    - type: text
+      from: {data: compass}
+      encode:
+        update:
+          x: {signal: 'cx + (horizon + 12) * sin(datum.angle * PI / 180)'}
+          y: {signal: 'cy - (horizon + 12) * cos(datum.angle * PI / 180)'}
+          text: {field: label}
+          align: {value: center}
+          baseline: {value: middle}
     - type: symbol
       from: {data: now}
       encode:
         update:
-          y: {scale: y, field: name}
-          x: {scale: x, field: value}
-          size: {value: 120}
+          x: {signal: cx + datum.r * sin(datum.angle)}
+          y: {signal: cy - datum.r * cos(datum.angle)}
+          size: {value: 300}
+          fill: {signal: "datum.attributes.elevation > 0 ? '#f5a623' : '#888'"}
 ```
 
 ## Configuration
