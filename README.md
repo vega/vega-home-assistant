@@ -1,7 +1,5 @@
 # Vega Card for Home Assistant
 
-> [!WARNING] **Experimental.** The configuration format and the shape of the data may change without notice. Expect rough edges.
-
 A [Home Assistant](https://www.home-assistant.io/) dashboard card that renders [Vega](https://vega.github.io/vega/) and [Vega-Lite](https://vega.github.io/vega-lite/) charts with [Vega-Embed](https://github.com/vega/vega-embed). The card loads history, long-term statistics, and current states from Home Assistant into named datasets and keeps them up to date, so a spec only has to describe the chart.
 
 ![Three example cards: a line chart, a heatmap, and the position of the sun](docs/demo.png)
