@@ -392,10 +392,13 @@ spec:
 ## Limitations
 
 - Specs are trusted in the same way as the rest of the dashboard configuration. Vega expressions are compiled to JavaScript.
-- There is no visual editor; the card is configured in YAML.
+- There is no visual editor. The card is configured in YAML.
+- History rows carry the state but not the attributes of an entity. Attributes are only available in `states` datasets.
+- Every new state updates the chart right away. Many frequently reporting sensors over a long time window can make the dashboard stutter. Use a shorter window or a `statistics` dataset.
+- In the shorthand tooltip, a sensor that is unavailable shows its last known value.
+- Faceted and concatenated Vega-Lite charts do not follow the width of the card.
 - Vega and Vega-Lite are about 1.1 MB (330 kB compressed). They are in a separate file that is only downloaded when a dashboard shows a Vega card.
-- Faceted and concatenated Vega-Lite charts do not adapt to the width of the card.
-- The card has so far only been run against the mock connection in `demo/`, not against many real installations.
+- The card is young and has been used on few installations. The configuration format may still change.
 
 ## Development
 
