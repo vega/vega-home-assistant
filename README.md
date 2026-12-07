@@ -4,7 +4,7 @@
 
 A [Home Assistant](https://www.home-assistant.io/) dashboard card that renders [Vega](https://vega.github.io/vega/) and [Vega-Lite](https://vega.github.io/vega-lite/) charts with [Vega-Embed](https://github.com/vega/vega-embed). The card loads history, long-term statistics, and current states from Home Assistant into named datasets and keeps them up to date, so a spec only has to describe the chart.
 
-![Three example cards: a line chart, a heatmap, and a bar chart](docs/demo.png)
+![Three example cards: a line chart, a heatmap, and a dot plot](docs/demo.png)
 
 ## Installation
 
@@ -110,27 +110,27 @@ spec:
     - name: now
   scales:
     - name: y
-      type: band
+      type: point
       domain: {data: now, field: name}
       range: height
-      padding: 0.2
+      padding: 0.5
     - name: x
       type: linear
       domain: {data: now, field: value}
       range: width
       nice: true
+      zero: false
   axes:
-    - {orient: left, scale: y}
+    - {orient: left, scale: y, grid: true, domain: false, ticks: false}
     - {orient: bottom, scale: x}
   marks:
-    - type: rect
+    - type: symbol
       from: {data: now}
       encode:
         update:
           y: {scale: y, field: name}
-          height: {scale: y, band: 1}
-          x: {scale: x, value: 0}
-          x2: {scale: x, field: value}
+          x: {scale: x, field: value}
+          size: {value: 120}
 ```
 
 ## Configuration

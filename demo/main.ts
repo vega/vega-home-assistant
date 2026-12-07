@@ -58,25 +58,25 @@ const configs: VegaCardConfig[] = [
       padding: 5,
       data: [{name: 'now'}],
       scales: [
-        {name: 'y', type: 'band', domain: {data: 'now', field: 'name'}, range: 'height', padding: 0.2},
-        {name: 'x', type: 'linear', domain: {data: 'now', field: 'value'}, range: 'width', nice: true, zero: true},
+        {name: 'y', type: 'point', domain: {data: 'now', field: 'name'}, range: 'height', padding: 0.5},
+        {name: 'x', type: 'linear', domain: {data: 'now', field: 'value'}, range: 'width', nice: true, zero: false},
+        {name: 'color', type: 'ordinal', domain: {data: 'now', field: 'name'}, range: 'category'},
       ],
       axes: [
-        {orient: 'left', scale: 'y'},
-        {orient: 'bottom', scale: 'x', title: '°C'},
+        {orient: 'left', scale: 'y', grid: true, domain: false, ticks: false, labelPadding: 8},
+        {orient: 'bottom', scale: 'x', title: '°C', tickCount: 5},
       ],
       marks: [
         {
-          type: 'rect',
+          type: 'symbol',
           from: {data: 'now'},
           encode: {
             enter: {tooltip: {signal: "datum.name + ': ' + datum.state + ' ' + datum.unit"}},
             update: {
               y: {scale: 'y', field: 'name'},
-              height: {scale: 'y', band: 1},
-              x: {scale: 'x', value: 0},
-              x2: {scale: 'x', field: 'value'},
-              fill: {value: 'steelblue'},
+              x: {scale: 'x', field: 'value'},
+              size: {value: 120},
+              fill: {scale: 'color', field: 'name'},
             },
           },
         },
