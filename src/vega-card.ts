@@ -16,6 +16,12 @@ function loadChartModule(): Promise<ChartModule> {
   return chartModule;
 }
 
+/** Width inside the padding, which Vega-Embed uses to make room for the actions menu. */
+function contentWidth(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  return element.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+}
+
 const STYLE = `
   :host {
     display: block;
@@ -30,6 +36,7 @@ const STYLE = `
   .chart.vega-embed {
     display: block;
     width: 100%;
+    box-sizing: border-box;
   }
   .error {
     color: var(--error-color, #db4437);
@@ -244,6 +251,7 @@ export class VegaCard extends HTMLElement {
       }
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(chart);
+      this.resize();
       this.flush();
     } catch (error) {
       if (generation === this.generation) {
@@ -299,7 +307,7 @@ export class VegaCard extends HTMLElement {
 
   private resize() {
     const view = this.result?.view;
-    const width = this.chart?.clientWidth ?? 0;
+    const width = this.chart ? contentWidth(this.chart) : 0;
     if (!view || !this.responsive || width <= 0 || view.width() === width) {
       return;
     }
