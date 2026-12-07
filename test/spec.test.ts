@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import * as vega from 'vega';
 import {compile} from 'vega-lite';
 import {mergeDelta} from '../src/data.js';
-import {detectMode, injectData, prepareSpec, resolveSources, shorthandSpec} from '../src/spec.js';
+import {chartSpec, detectMode, injectData, prepareSpec, resolveSources, shorthandSpec} from '../src/spec.js';
 import type {HomeAssistant} from '../src/types.js';
 
 const hass = {
@@ -187,5 +187,28 @@ describe('injectData', () => {
   it('returns the spec when there is nothing to inject', () => {
     const spec = {mark: 'line'};
     expect(injectData(spec, 'vega-lite', new Map())).toBe(spec);
+  });
+});
+
+describe('chartSpec', () => {
+  it('copies a frozen spec so that Vega can tag inline rows', async () => {
+    const row = Object.freeze({a: 1});
+    const config = Object.freeze({
+      type: 'custom:vega-card',
+      spec: Object.freeze({data: Object.freeze({values: Object.freeze([row])}), mark: 'point'}),
+    });
+    const {spec, mode, responsive} = chartSpec(config, hass);
+    expect(mode).toBe('vega-lite');
+    expect(responsive).toBe(true);
+    const view = new vega.View(vega.parse(compile(spec as never).spec), {renderer: 'none'});
+    await view.runAsync();
+    view.finalize();
+    expect(Object.getOwnPropertySymbols(row)).toEqual([]);
+  });
+
+  it('builds the shorthand when there is no spec', () => {
+    const {spec, mode} = chartSpec({type: 'custom:vega-card', entities: ['sensor.a']}, hass);
+    expect(mode).toBe('vega-lite');
+    expect(spec.data).toEqual({name: 'history'});
   });
 });

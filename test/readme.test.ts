@@ -4,13 +4,24 @@ import * as vega from 'vega';
 import {compile} from 'vega-lite';
 import {parse} from 'yaml';
 import {normalizeEntities} from '../src/data.js';
-import {detectMode, injectData, prepareSpec, resolveSources, shorthandSpec, type Spec} from '../src/spec.js';
+import {chartSpec, injectData, resolveSources} from '../src/spec.js';
 import type {HomeAssistant, Row, VegaCardConfig} from '../src/types.js';
 
 /** The examples in the README are what people and assistants copy, so make sure that they run. */
 
+/** Home Assistant freezes the configuration of a card, including the spec and any inline data in it. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-const examples = [...readme.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => parse(match[1]) as VegaCardConfig);
+const examples = [...readme.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
+  deepFreeze(parse(match[1]) as VegaCardConfig),
+);
 const hass = {states: {}} as HomeAssistant;
 
 /** A few rows of the shape that a source of this type produces. */
@@ -34,9 +45,8 @@ async function run(config: VegaCardConfig) {
   for (const [name, source] of Object.entries(resolveSources(config))) {
     rows.set(name, sampleRows(source.type, normalizeEntities(source.entities)));
   }
-  const userSpec = (config.spec ?? shorthandSpec(config, hass)) as Spec;
-  const mode = detectMode(userSpec, config.mode);
-  const spec = injectData(prepareSpec(userSpec, mode).spec, mode, rows);
+  const {spec: sized, mode} = chartSpec(config, hass);
+  const spec = injectData(sized, mode, rows);
   const warnings: string[] = [];
   const logger = vega.logger(vega.Warn);
   // There is no window to listen to in Node, and Vega-Lite always reports the autosize of an ordinal axis.

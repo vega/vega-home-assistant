@@ -1,7 +1,7 @@
 import type {Result} from './chart.js';
 import {mergeDelta} from './data.js';
 import {createSource, type Source} from './sources.js';
-import {detectMode, injectData, prepareSpec, resolveSources, shorthandSpec, themeConfig, type Spec} from './spec.js';
+import {chartSpec, injectData, resolveSources, themeConfig} from './spec.js';
 import type {Delta, HomeAssistant, Row, VegaCardConfig} from './types.js';
 
 type ChartModule = typeof import('./chart.js');
@@ -223,9 +223,7 @@ export class VegaCard extends HTMLElement {
       if (generation !== this.generation) {
         return;
       }
-      const userSpec = (config.spec ?? shorthandSpec(config, hass)) as Spec;
-      const mode = detectMode(userSpec, config.mode);
-      const {spec: sized, responsive} = prepareSpec(userSpec, mode);
+      const {spec: sized, mode, responsive} = chartSpec(config, hass);
       const initial = new Map<string, Row[]>();
       for (const [name, delta] of this.pending) {
         initial.set(name, delta.insert ?? []);

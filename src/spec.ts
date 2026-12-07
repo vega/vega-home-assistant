@@ -216,6 +216,16 @@ export function themeConfig(element: Element, mode: Mode): Record<string, unknow
   };
 }
 
+/**
+ * The spec to render for a card. Home Assistant freezes the card configuration, and Vega tags inline data rows with an
+ * id, so a spec from the configuration is copied first.
+ */
+export function chartSpec(config: VegaCardConfig, hass: HomeAssistant): {spec: Spec; mode: Mode; responsive: boolean} {
+  const userSpec = config.spec ? structuredClone(config.spec) : shorthandSpec(config, hass);
+  const mode = detectMode(userSpec, config.mode);
+  return {mode, ...prepareSpec(userSpec, mode)};
+}
+
 /** Puts the rows that are available before the chart exists into the spec so that the first render has data. */
 export function injectData(spec: Spec, mode: Mode, rows: Map<string, Row[]>): Spec {
   if (rows.size === 0) {

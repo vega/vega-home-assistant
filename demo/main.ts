@@ -167,9 +167,18 @@ const configs: VegaCardConfig[] = [
   },
 ];
 
+/** Home Assistant freezes the configuration of a card. Do the same so that the demo behaves like the real thing. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 const cards = configs.map((config) => {
   const card = document.createElement('vega-card') as VegaCard;
-  card.setConfig(config);
+  card.setConfig(deepFreeze(config));
   document.querySelector('main')!.append(card);
   return card;
 });

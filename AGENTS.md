@@ -37,6 +37,7 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 ## Conventions and pitfalls
 
 - Keep the entry chunk small. Anything that imports `vega`, `vega-lite`, or `vega-embed` at runtime belongs in `src/chart.ts`.
+- Home Assistant deep-freezes the card configuration. Never hand objects from the config to Vega, which tags data rows with a symbol id. `chartSpec` copies the spec. The demo and the README test freeze their configs to catch this.
 - Rows are plain objects. Vega tags ingested rows with a symbol id, so copy a row before reusing it in another insert.
 - Timestamps in rows are milliseconds since the epoch.
 - Theme colors are read from CSS custom properties and resolved through a probe element because a canvas cannot parse every CSS color function.
