@@ -8,19 +8,32 @@ A [Home Assistant](https://www.home-assistant.io/) dashboard card that renders [
 
 ## Installation
 
-### HACS
+This card requires [HACS](https://hacs.xyz/).
 
-Until the card is in the default HACS store, add it as a custom repository.
+[![Open your Home Assistant instance and open the Vega Card repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vega&repository=vega-home-assistant&category=plugin)
+
+Then:
+
+1. Select **Download** to install the card.
+2. Reload the browser.
+
+<details>
+<summary>Add the repository manually</summary>
 
 1. In HACS, open ⋮ → _Custom repositories_.
 2. Add `https://github.com/vega/vega-home-assistant` with type _Dashboard_.
 3. Search for _Vega Card_, download it, and reload the browser.
 
-### Manual
+</details>
+
+<details>
+<summary>Install without HACS</summary>
 
 1. Download all `.js` files from the [latest release](https://github.com/vega/vega-home-assistant/releases/latest).
 2. Copy them to the same directory in Home Assistant, for example `config/www/`. Keep the file names.
 3. Add `/local/vega-card.js` as a dashboard resource of type _JavaScript module_ (Settings → Dashboards → ⋮ → Resources).
+
+</details>
 
 ## Usage
 
