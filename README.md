@@ -51,6 +51,8 @@ entities:
 hours: 24
 ```
 
+Hovering anywhere over the chart shows the value of every entity at the nearest point in time.
+
 ### Vega-Lite
 
 Define datasets under `data` and reference them by name in the spec.
@@ -179,6 +181,10 @@ Fields: `entity_id`, `name`, `time` and `start` (start of the period), `end`, on
 The current state of each entity, one row per entity, updated on every state change.
 
 Fields: `entity_id`, `name`, `time` (last updated), `last_changed`, `state`, `value`, `unit`, `attributes`.
+
+### Tooltips for line charts
+
+A tooltip on a line mark only appears when the pointer is exactly on the line. For a tooltip that follows the pointer, add a layer with a rule mark and a point selection with `nearest: true`, as in the Vega-Lite example [Multi Series Line Chart with Tooltip](https://vega.github.io/vega-lite/examples/interactive_multi_line_pivot_tooltip.html). The shorthand does this for you.
 
 ### Sizing and theming
 

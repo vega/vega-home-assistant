@@ -72,15 +72,61 @@ describe('prepareSpec', () => {
 describe('shorthandSpec', () => {
   it('titles the y axis with a shared unit', () => {
     const spec = shorthandSpec({type: 'custom:vega-card', entities: ['sensor.a', 'sensor.b']}, hass) as any;
-    expect(spec.encoding.y.title).toBe('°C');
-    expect(spec.encoding.color.legend).toEqual({orient: 'bottom'});
+    expect(spec.layer[0].encoding.y.title).toBe('°C');
+    expect(spec.layer[0].encoding.color.legend).toEqual({orient: 'bottom', symbolType: 'stroke'});
+    expect(spec.layer[1].encoding.tooltip.map((t: {title: string}) => t.title)).toEqual([
+      'Time',
+      'sensor.a',
+      'sensor.b',
+    ]);
   });
 
   it('omits the title for mixed units and the legend for one entity', () => {
     const mixed = shorthandSpec({type: 'custom:vega-card', entities: ['sensor.a', 'sensor.c']}, hass) as any;
-    expect(mixed.encoding.y.title).toBeNull();
+    expect(mixed.layer[0].encoding.y.title).toBeNull();
+    expect(mixed.layer[1].encoding.tooltip.map((t: {title: string}) => t.title)).toEqual([
+      'Time',
+      'sensor.a (°C)',
+      'sensor.c (%)',
+    ]);
     const single = shorthandSpec({type: 'custom:vega-card', entities: ['sensor.a']}, hass) as any;
-    expect(single.encoding.color.legend).toBeNull();
+    expect(single.layer[0].encoding.color.legend).toBeNull();
+  });
+
+  it('gives every point in time the latest value of all entities for the tooltip', async () => {
+    const config = {type: 'custom:vega-card', entities: ['sensor.a', {entity: 'sensor.b', name: 'B'}]};
+    const rows = new Map([
+      [
+        'history',
+        [
+          {entity_id: 'sensor.a', name: 'sensor.a', time: 1, value: 10},
+          {entity_id: 'sensor.b', name: 'B', time: 2, value: 5},
+          {entity_id: 'sensor.a', name: 'sensor.a', time: 3, value: 11},
+          {entity_id: 'sensor.a', name: 'sensor.a', time: 4, value: null},
+          {entity_id: 'sensor.b', name: 'B', time: 5, value: 6},
+        ],
+      ],
+    ]);
+    const spec = injectData(shorthandSpec(config, hass), 'vega-lite', rows);
+    const view = new vega.View(vega.parse(compile(spec as never).spec), {renderer: 'none'});
+    await view.runAsync();
+
+    const names = Object.keys(view.getState({data: () => true, signals: () => false}).data);
+    const datasets: Record<string, any[]> = Object.fromEntries(names.map((name) => [name, view.data(name)]));
+    const wide = Object.values(datasets).find((d) => d.length === 5 && d.every((r) => 'v0' in r && !('key' in r)))!;
+    expect(wide.map((r) => [r.time, r.v0, r.v1])).toEqual([
+      [1, 10, null],
+      [2, 10, 5],
+      [3, 11, 5],
+      [4, 11, 5],
+      [5, 11, 6],
+    ]);
+    const points = Object.values(datasets).find((d) => d.length > 0 && d.every((r) => 'key' in r && 'latest' in r))!;
+    expect(points.filter((r) => r.time === 2).map((r) => [r.name, r.latest])).toEqual([
+      ['sensor.a', 10],
+      ['B', 5],
+    ]);
+    view.finalize();
   });
 
   it('compiles and accepts streamed rows through its named dataset', async () => {

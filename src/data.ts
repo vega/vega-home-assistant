@@ -53,6 +53,11 @@ export function numericValue(state: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** The name that rows of this entity carry. */
+export function entityName(ref: EntityRef, hass: HomeAssistant): string {
+  return friendlyName(ref, hass.states[ref.entity]);
+}
+
 function friendlyName(ref: EntityRef, entity: HassEntity | undefined): string {
   return ref.name ?? (entity?.attributes.friendly_name as string | undefined) ?? ref.entity;
 }

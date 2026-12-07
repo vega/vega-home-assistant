@@ -1,4 +1,4 @@
-import {normalizeEntities} from './data.js';
+import {entityName, normalizeEntities} from './data.js';
 import type {HomeAssistant, Row, SourceConfig, VegaCardConfig} from './types.js';
 
 export type Mode = 'vega' | 'vega-lite';
@@ -30,26 +30,81 @@ export function resolveSources(config: VegaCardConfig): Record<string, SourceCon
   };
 }
 
-/** Line chart for the `entities` shorthand. */
+/**
+ * Line chart for the `entities` shorthand. Hovering shows the value of every entity at the nearest point in time, so
+ * the pointer does not have to hit a line.
+ */
 export function shorthandSpec(config: VegaCardConfig, hass: HomeAssistant): Spec {
   const entities = normalizeEntities(config.entities ?? []);
-  const units = new Set(entities.map((e) => hass.states[e.entity]?.attributes.unit_of_measurement));
-  const unit = units.size === 1 ? ([...units][0] as string | undefined) : undefined;
+  const unitOf = (entity: string) => hass.states[entity]?.attributes.unit_of_measurement as string | undefined;
+  const units = new Set(entities.map((e) => unitOf(e.entity)));
+  const unit = units.size === 1 ? [...units][0] : undefined;
+
+  const ids = entities.map((e) => e.entity);
+  const names = entities.map((e) => entityName(e, hass));
+  // One row per point in time with the most recent value of every entity in `v0`, `v1`, ...
+  const latest = [
+    {calculate: `'s' + indexof(${JSON.stringify(ids)}, datum.entity_id)`, as: 'series'},
+    {pivot: 'series', value: 'value', groupby: ['time'], op: 'max'},
+    {
+      // Vega's forward fill. Vega-Lite passes the operation through.
+      window: entities.map((_, i) => ({op: 'prev_value', field: `s${i}`, as: `v${i}`})),
+      sort: [{field: 'time'}],
+      frame: [null, 0],
+    },
+  ];
+  const hovered = {condition: {param: 'hover', empty: false, value: 1}, value: 0};
+  const color = {
+    field: 'name',
+    type: 'nominal',
+    title: null,
+    scale: {domain: names},
+    // The hover points share this legend, so keep the symbols as lines.
+    legend: entities.length > 1 ? {orient: 'bottom', symbolType: 'stroke'} : null,
+  };
+  const y = {type: 'quantitative', title: unit ?? null, scale: {zero: false}};
+
   return {
     $schema: VEGA_LITE_SCHEMA,
     data: {name: SHORTHAND_DATASET},
     height: 200,
-    mark: {type: 'line', interpolate: 'step-after', tooltip: true},
-    encoding: {
-      x: {field: 'time', type: 'temporal', title: null},
-      y: {field: 'value', type: 'quantitative', title: unit ?? null, scale: {zero: false}},
-      color: {
-        field: 'name',
-        type: 'nominal',
-        title: null,
-        legend: entities.length > 1 ? {orient: 'bottom'} : null,
+    encoding: {x: {field: 'time', type: 'temporal', title: null}},
+    layer: [
+      {
+        mark: {type: 'line', interpolate: 'step-after'},
+        encoding: {y: {field: 'value', ...y}, color},
       },
-    },
+      {
+        transform: latest,
+        params: [
+          {
+            name: 'hover',
+            select: {type: 'point', fields: ['time'], nearest: true, on: 'pointerover', clear: 'pointerout'},
+          },
+        ],
+        mark: {type: 'rule'},
+        encoding: {
+          opacity: hovered,
+          tooltip: [
+            {field: 'time', type: 'temporal', title: 'Time', format: '%b %d, %I:%M %p'},
+            ...entities.map((e, i) => {
+              const u = unit === undefined ? unitOf(e.entity) : undefined;
+              return {field: `v${i}`, type: 'quantitative', title: u ? `${names[i]} (${u})` : names[i]};
+            }),
+          ],
+        },
+      },
+      {
+        transform: [
+          ...latest,
+          {fold: entities.map((_, i) => `v${i}`), as: ['key', 'latest']},
+          {filter: 'isValid(datum.latest)'},
+          {calculate: `${JSON.stringify(names)}[toNumber(slice(datum.key, 1))]`, as: 'name'},
+        ],
+        mark: {type: 'point', filled: true, size: 40},
+        encoding: {y: {field: 'latest', ...y}, color, opacity: hovered},
+      },
+    ],
   };
 }
 
@@ -140,6 +195,7 @@ export function themeConfig(element: Element, mode: Mode): Record<string, unknow
     },
     legend: {labelColor: secondary, titleColor: secondary, titleFontWeight: 'normal', ...guideFont},
     ...(vegaLite ? {header: {labelColor: secondary, titleColor: secondary}} : {}),
+    rule: vegaLite ? {color: secondary} : {stroke: secondary},
     title: {color: primary, subtitleColor: secondary, ...(vegaLite ? {} : {font, subtitleFont: font})},
     // Vega-Lite resolves `color` to fill or stroke, Vega needs the property itself.
     text: vegaLite ? {color: primary} : {fill: primary, font},
