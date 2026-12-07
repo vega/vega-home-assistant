@@ -42,7 +42,7 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 - Theme colors are read from CSS custom properties and resolved through a probe element because a canvas cannot parse every CSS color function.
 - Vega-Lite and Vega take different config: Vega-Lite has a top-level `font` and mark `color`, Vega needs fonts per guide and `fill` or `stroke`. See `themeConfig`.
 - The shorthand's tooltip uses Vega's `prev_value` window operation, which Vega-Lite passes through but does not declare in its schema. A test covers it.
-- Do not use bar charts for temperatures or other quantities without a meaningful zero in examples.
+- Examples in the README and the demo follow chart design best practices. Pick the mark and scales that fit the data, for instance no bars for temperatures or other quantities without a meaningful zero.
 - The Home Assistant websocket message shapes (`history/stream`, `recorder/statistics_during_period`) are not covered by tests against a real server. Check changes to `sources.ts` on a real instance.
 - Code style follows the Vega-Lite repository: prettier with the config in `prettier.config.js`, comments only where the reason is not obvious.
 
