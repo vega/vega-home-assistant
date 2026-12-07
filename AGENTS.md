@@ -29,7 +29,7 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 ## How it works
 
 - Home Assistant calls `setConfig` and sets `hass` on every state change. The card starts once it is connected and has both.
-- Each source emits deltas (`reset`, `remove` predicate, `insert`). The card merges deltas per dataset and applies them as one Vega changeset per animation frame. A second `view.change` on the same dataset before a run would overwrite the first, which is why they are merged.
+- Each source emits deltas (`reset`, `remove` predicate, `insert`). The card merges deltas per dataset and applies them as one Vega changeset, at most once per second, because every update reruns the transforms of the spec over the whole dataset. A second `view.change` on the same dataset before a run would overwrite the first, which is why they are merged.
 - The chart is created only after every dataset has delivered once. The first rows are injected into the spec so that the first render is not empty.
 - `generation` is bumped on every teardown. Async callbacks compare it to drop stale work.
 - A theme change (light or dark) tears the chart down and creates it again.

@@ -202,7 +202,7 @@ Every dataset has a `type` and a list of `entities`. All timestamps are millisec
 
 #### `history`
 
-State changes from the recorder. New states are streamed into the chart and states that leave the time window are dropped.
+State changes from the recorder. New states are streamed into the chart and states that leave the time window are dropped. The chart updates at most once per second.
 
 | Option | Description |
 | --- | --- |
@@ -394,7 +394,6 @@ spec:
 - Specs are trusted in the same way as the rest of the dashboard configuration. Vega expressions are compiled to JavaScript.
 - There is no visual editor. The card is configured in YAML.
 - History rows carry the state but not the attributes of an entity. Attributes are only available in `states` datasets.
-- Every new state updates the chart right away. Many frequently reporting sensors over a long time window can make the dashboard stutter. Use a shorter window or a `statistics` dataset.
 - In the shorthand tooltip, a sensor that is unavailable shows its last known value.
 - Faceted and concatenated Vega-Lite charts do not follow the width of the card.
 - Vega and Vega-Lite are about 1.1 MB (330 kB compressed). They are in a separate file that is only downloaded when a dashboard shows a Vega card.

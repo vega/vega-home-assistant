@@ -1,6 +1,6 @@
 {
   "name": "vega-home-assistant",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Experimental Home Assistant dashboard card that renders Vega and Vega-Lite charts.",
   "repository": {

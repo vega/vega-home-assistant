@@ -47,7 +47,10 @@ function entity(id: string, time: number): HassEntity {
   };
 }
 
-export function createMockHass(onUpdate: (hass: HomeAssistant) => void, interval = 2000): HomeAssistant {
+/** Milliseconds between new states. Use `?interval=<ms>` to test with busy sensors. */
+const UPDATE_INTERVAL = Number(new URLSearchParams(location.search).get('interval')) || 2000;
+
+export function createMockHass(onUpdate: (hass: HomeAssistant) => void, interval = UPDATE_INTERVAL): HomeAssistant {
   type Listener = {ids: string[]; callback: (message: unknown) => void};
   const listeners = new Set<Listener>();
   const states: Record<string, HassEntity> = {};

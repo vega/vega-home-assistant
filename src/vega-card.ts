@@ -22,6 +22,9 @@ function contentWidth(element: HTMLElement): number {
   return element.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
 }
 
+/** Minimum time between updates of a chart with new data, in milliseconds. */
+const UPDATE_INTERVAL = 1000;
+
 const STYLE = `
   :host {
     display: block;
@@ -70,6 +73,8 @@ export class VegaCard extends HTMLElement {
   /** Datasets that have not delivered anything yet. The chart is created once this is empty. */
   private waiting = new Set<string>();
   private frame?: number;
+  private timer?: ReturnType<typeof setTimeout>;
+  private lastFlush = 0;
   private resizeObserver?: ResizeObserver;
 
   static getStubConfig(_hass: HomeAssistant, entities: string[]): Partial<VegaCardConfig> {
@@ -274,6 +279,9 @@ export class VegaCard extends HTMLElement {
       cancelAnimationFrame(this.frame);
       this.frame = undefined;
     }
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.lastFlush = 0;
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
     this.result?.finalize();
@@ -281,12 +289,28 @@ export class VegaCard extends HTMLElement {
     this.chart?.replaceChildren();
   }
 
+  /**
+   * Updates the chart with what the sources delivered, at most once per interval. Each update reruns the transforms
+   * of the spec over the whole dataset, which is too slow to do for every state of a busy sensor.
+   */
   private scheduleFlush() {
-    if (this.frame === undefined && this.result) {
+    if (this.frame !== undefined || this.timer !== undefined || !this.result) {
+      return;
+    }
+    const nextFrame = () => {
       this.frame = requestAnimationFrame(() => {
         this.frame = undefined;
         this.flush();
       });
+    };
+    const wait = this.lastFlush + UPDATE_INTERVAL - performance.now();
+    if (wait <= 0) {
+      nextFrame();
+    } else {
+      this.timer = setTimeout(() => {
+        this.timer = undefined;
+        nextFrame();
+      }, wait);
     }
   }
 
@@ -296,6 +320,7 @@ export class VegaCard extends HTMLElement {
     if (!view || this.pending.size === 0) {
       return;
     }
+    this.lastFlush = performance.now();
     const pending = this.pending;
     this.pending = new Map();
     for (const name of this.missing) {
