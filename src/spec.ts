@@ -93,7 +93,9 @@ export function shorthandSpec(config: VegaCardConfig, hass: HomeAssistant): Spec
             {field: 'time', type: 'temporal', title: 'Time', format: '%b %d, %I:%M %p'},
             ...entities.map((e, i) => {
               const u = unit === undefined ? unitOf(e.entity) : undefined;
-              return {field: `v${i}`, type: 'quantitative', title: u ? `${names[i]} (${u})` : names[i]};
+              const title = u ? `${names[i]} (${u})` : names[i];
+              // Sensors report floats with many digits.
+              return {field: `v${i}`, type: 'quantitative', title, format: ',.2~f'};
             }),
           ],
         },

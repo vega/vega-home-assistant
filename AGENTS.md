@@ -24,7 +24,7 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 - `src/spec.ts`: pure helpers for specs. Mode detection, the `entities` shorthand, responsive sizing, theme config, initial data injection.
 - `src/types.ts`: config types and the minimal subset of Home Assistant types the card uses.
 - `demo/`: a page with a fake `hass` object and a stand-in `ha-card`. Not part of the bundle.
-- `test/`: unit tests for `data.ts` and `spec.ts`. Several compile specs with Vega-Lite and run them in a headless Vega view.
+- `test/`: unit tests for `data.ts` and `spec.ts`, and `readme.test.ts`, which runs every YAML example in the README with sample rows. Keep README examples complete card configs so that the test can run them. Several compile specs with Vega-Lite and run them in a headless Vega view.
 
 ## How it works
 
@@ -43,6 +43,7 @@ Run `format`, `typecheck`, `test`, and `build` before committing. CI runs all fo
 - Vega-Lite and Vega take different config: Vega-Lite has a top-level `font` and mark `color`, Vega needs fonts per guide and `fill` or `stroke`. See `themeConfig`.
 - Hover interactions must not re-encode per-row marks or change a scale domain, or they lag with a few thousand rows. The shorthand keeps the selection marks static and positions the hover rule and points with expressions from the selection's values. Measure with the demo at `?step=30` (seconds between states) before changing it.
 - The shorthand's tooltip uses Vega's `prev_value` window operation, which Vega-Lite passes through but does not declare in its schema. A test covers it.
+- The README section "Writing charts" is what people and assistants follow when they write specs. Put guidance for spec authors there, not here.
 - Examples in the README and the demo follow chart design best practices. Pick the mark and scales that fit the data, for instance no bars for temperatures or other quantities without a meaningful zero.
 - The Home Assistant websocket message shapes (`history/stream`, `recorder/statistics_during_period`) are not covered by tests against a real server. Check changes to `sources.ts` on a real instance.
 - Code style follows the Vega-Lite repository: prettier with the config in `prettier.config.js`, comments only where the reason is not obvious.

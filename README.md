@@ -230,13 +230,161 @@ The current state of each entity, one row per entity, updated on every state cha
 
 Fields: `entity_id`, `name`, `time` (last updated), `last_changed`, `state`, `value`, `unit`, `attributes`.
 
+## Writing charts
+
+This section is for people and AI assistants who write specs for the card.
+
+- Name the entities in `data` (`entity` plus `name`). The `name` field of the rows is then under your control and does not change when someone renames a device.
+- `time` is in milliseconds. Encode it as `temporal`.
+- `value` is `null` when a state is not a number, for example `unavailable`. Filter with `isValid(datum.value)` where that matters.
+- History is a series of state changes, not evenly sampled. Draw it with `interpolate: step-after`.
+- Leave out `width` so that the chart follows the card. Set `height`.
+- Do not set text or axis colors. They follow the Home Assistant theme in light and dark mode.
+- Follow chart design best practices: pick marks and scales that fit the data, and start bars at zero.
+- Give line charts a tooltip that does not require hitting the line. Use one of the two recipes below.
+
 ### Tooltips for line charts
 
-A tooltip on a line mark only appears when the pointer is exactly on the line. For a tooltip that follows the pointer, add a layer with a rule mark and a point selection with `nearest: true`, as in the Vega-Lite example [Multi Series Line Chart with Tooltip](https://vega.github.io/vega-lite/examples/interactive_multi_line_pivot_tooltip.html). The shorthand does this for you.
+A tooltip on a line mark only appears when the pointer is exactly on the line. Both recipes below add a layer of invisible marks, let a point selection with `nearest: true` pick the closest one, and draw the highlight with a separate mark that reads the selection in an expression.
 
-With thousands of states, a conditional encoding on the rule, as in that example, makes the tooltip lag because every pointer move updates every mark. Give the rule a constant opacity of 0 and draw the highlight with a separate mark that reads the selection in an expression. See `shorthandSpec` in [`src/spec.ts`](src/spec.ts).
+Keep that structure. The well-known alternative, a conditional `opacity` on the invisible marks, updates every mark on every pointer move and makes the tooltip lag once there are a few thousand states. For the same reason, do not give the highlight mark a `field` or `datum` encoding: it would change the scales on every move.
 
-### Sizing and theming
+#### Nearest point
+
+Shows the series, time, and value of the point closest to the pointer. Works for any number of series without listing them.
+
+```yaml
+type: custom:vega-card
+title: CO₂
+data:
+  history:
+    type: history
+    hours: 48
+    entities:
+      - entity: sensor.bedroom_co2
+        name: Bedroom
+      - entity: sensor.office_co2
+        name: Office
+spec:
+  $schema: https://vega.github.io/schema/vega-lite/v6.json
+  data: {name: history}
+  height: 220
+  layer:
+    - mark: {type: line, interpolate: step-after}
+      encoding:
+        x: {field: time, type: temporal, title: null}
+        y: {field: value, type: quantitative, title: ppm, scale: {zero: false}}
+        color: {field: name, type: nominal, title: null}
+    # Invisible points that the selection picks from.
+    - transform:
+        - filter: isValid(datum.value)
+      params:
+        - name: hover
+          select:
+            type: point
+            fields: [time, value, name]
+            nearest: true
+            on: pointerover
+            clear: pointerout
+            toggle: false
+      mark: {type: point, opacity: 0}
+      encoding:
+        x: {field: time, type: temporal}
+        y: {field: value, type: quantitative}
+        tooltip:
+          - {field: name, title: Sensor}
+          - {field: time, type: temporal, title: Time, format: '%b %d, %I:%M %p'}
+          - {field: value, type: quantitative, title: ppm}
+    # One visible point that follows the selection.
+    - data: {values: [{}]}
+      mark:
+        type: point
+        filled: true
+        size: 60
+        x: {expr: "scale('x', isArray(hover.time) ? hover.time[0] : null)"}
+        y: {expr: "scale('y', isArray(hover.value) ? hover.value[0] : null)"}
+        fill: {expr: "isArray(hover.name) ? scale('color', hover.name[0]) : null"}
+        opacity: {expr: 'isArray(hover.time) ? 1 : 0'}
+```
+
+#### All series at the same time
+
+Shows a vertical rule and the value of every series at the nearest point in time. This is what the `entities` shorthand does. Sensors report at different times, so the recipe turns the rows into one row per point in time (`pivot`) and carries the last value of each series forward (`window` with `prev_value`). List every series by its `name` in the four marked places.
+
+```yaml
+type: custom:vega-card
+title: CO₂
+data:
+  history:
+    type: history
+    hours: 48
+    entities:
+      - entity: sensor.bedroom_co2
+        name: Bedroom
+      - entity: sensor.office_co2
+        name: Office
+spec:
+  $schema: https://vega.github.io/schema/vega-lite/v6.json
+  data: {name: history}
+  height: 220
+  params:
+    - name: hoverTime
+      expr: 'isArray(hover.time) ? hover.time[0] : null'
+  layer:
+    - mark: {type: line, interpolate: step-after}
+      encoding:
+        x: {field: time, type: temporal, title: null}
+        y: {field: value, type: quantitative, title: ppm, scale: {zero: false}}
+        color: {field: name, type: nominal, title: null}
+    # Invisible rules, one per point in time, that the selection picks from.
+    - transform:
+        - {pivot: name, value: value, groupby: [time], op: max}
+        - window: # 1. one entry per series
+            - {op: prev_value, field: Bedroom, as: Bedroom}
+            - {op: prev_value, field: Office, as: Office}
+          sort: [{field: time}]
+          frame: [null, 0]
+      params:
+        - name: hover
+          select:
+            type: point
+            fields: [time, Bedroom, Office] # 2. time and every series
+            nearest: true
+            on: pointerover
+            clear: pointerout
+            toggle: false
+      mark: {type: rule, opacity: 0}
+      encoding:
+        x: {field: time, type: temporal}
+        tooltip: # 3. time and every series
+          - {field: time, type: temporal, title: Time, format: '%b %d, %I:%M %p'}
+          - {field: Bedroom, type: quantitative, format: ',.0f'}
+          - {field: Office, type: quantitative, format: ',.0f'}
+    # The visible rule.
+    - data: {values: [{}]}
+      mark:
+        type: rule
+        opacity: {expr: 'isValid(hoverTime) ? 1 : 0'}
+      encoding:
+        x: {value: {expr: "scale('x', hoverTime)"}}
+    # A visible point on every line.
+    - data:
+        values: # 4. one entry per series
+          - {name: Bedroom}
+          - {name: Office}
+      mark:
+        type: point
+        filled: true
+        size: 40
+        x: {expr: "scale('x', hoverTime)"}
+        y: {expr: "scale('y', isArray(hover[datum.name]) ? hover[datum.name][0] : null)"}
+        fill: {expr: "scale('color', datum.name)"}
+        opacity: {expr: 'isArray(hover[datum.name]) && isValid(hover[datum.name][0]) ? 1 : 0'}
+```
+
+`prev_value` is an operation of Vega that Vega-Lite passes through. Editors that validate against the Vega-Lite schema may flag it.
+
+## Sizing and theming
 
 - Vega-Lite charts with a single view and Vega specs without `autosize` follow the width of the card unless the spec sets `width`. Set the height in the spec.
 - Text, axis, and grid colors and the font come from the active Home Assistant theme and can be overridden with `config` in the spec.
